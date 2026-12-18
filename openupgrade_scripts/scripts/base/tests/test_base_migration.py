@@ -66,3 +66,15 @@ class TestBaseMigration(TransactionCase):
         self.assertFalse(
             self.env["res.partner.bank"].search([("clearing_label_id", "=", False)])
         )
+
+    def test_view_of_uninstalled_module(self):
+        """
+        Test that active views left by uninstalled modules have been deactivated
+        """
+        view = (
+            self.env["ir.ui.view"]
+            .with_context(active_test=False)
+            .search([("name", "=", "OU20 view of an uninstalled module")])
+        )
+        self.assertTrue(view)
+        self.assertFalse(view.active)

@@ -140,4 +140,19 @@ env["res.partner.bank"].create(
         "acc_number": "12345",
     }
 )
+orphan_view = env["ir.ui.view"].create(
+    {
+        "name": "OU20 view of an uninstalled module",
+        "model": "res.partner",
+        "arch": "<form><field name='name'/></form>",
+    }
+)
+env["ir.model.data"].create(
+    {
+        "module": "ou20_uninstalled",
+        "name": "view_orphan",
+        "model": "ir.ui.view",
+        "res_id": orphan_view.id,
+    }
+)
 env.cr.commit()

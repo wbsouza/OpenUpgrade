@@ -5,8 +5,9 @@
 
 The changes of base itself follow OCA/OpenUpgrade#6068 (9cc95d2d96e, AGPL-3). Added
 here, so that -u all loads every module: the 19.0 views of merged modules are deleted,
-views 20.0 no longer ships are deactivated, xmlids whose model changed are released, and
-templates that became standalone are detached from their 19.0 parent.
+views 20.0 no longer ships and views of uninstalled modules are deactivated, xmlids
+whose model changed are released, and templates that became standalone are detached from
+their 19.0 parent.
 """
 
 import os
@@ -327,6 +328,46 @@ def _release_xmlids_that_changed_model(cr):
         )
 
 
+def _deactivate_views_of_uninstalled_modules(cr):
+    """
+    A module uninstalled (or never fully installed) on 19.0 can leave active views
+    behind. No module updates or removes them, and they fail the view validation when
+    their model is gone. Deactivate them, listed for review like the obsolete ones.
+    """
+    cr.execute("""CREATE TABLE IF NOT EXISTS openupgrade_legacy_20_0_deactivated_view
+           (view_id integer, module varchar, name varchar)""")
+    cr.execute(
+        """
+        WITH installed AS (
+            SELECT name FROM ir_module_module WHERE state IN ('installed', 'to upgrade')
+        ), orphan AS (
+            UPDATE ir_ui_view v SET active = FALSE
+            FROM ir_model_data d
+            WHERE d.model = 'ir.ui.view' AND d.res_id = v.id AND v.active
+                AND d.module NOT IN
+                    ('__export__', '__custom__', 'studio_customization')
+                -- a view that also has an xmlid of an installed module belongs to it
+                AND NOT EXISTS (
+                    SELECT 1 FROM ir_model_data d2
+                    JOIN installed ON installed.name = d2.module
+                    WHERE d2.model = 'ir.ui.view' AND d2.res_id = v.id
+                )
+            RETURNING v.id, d.module, d.name
+        )
+        INSERT INTO openupgrade_legacy_20_0_deactivated_view (view_id, module, name)
+        SELECT id, module, name FROM orphan
+        RETURNING view_id, module, name
+        """
+    )
+    for view_id, module, name in cr.fetchall():
+        openupgrade.logger.info(
+            "view %s (%s.%s) deactivated: its module is not installed",
+            view_id,
+            module,
+            name,
+        )
+
+
 def _deactivate_obsolete_views(cr):
     """
     A 19.0 view that 20.0 no longer ships stays active while its module loads and breaks
@@ -460,6 +501,7 @@ def _core_changes(env):
 @openupgrade.migrate()
 def migrate(env, version):
     cr = env.cr
+    _deactivate_views_of_uninstalled_modules(cr)
     _drop_views_of_merged_modules(
         cr
     )  # before their xmlids take the name of the target module
