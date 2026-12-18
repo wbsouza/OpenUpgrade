@@ -1,5 +1,9 @@
 # Copyright 2026 Hunki Enterprises BV
+# Copyright 2026 Gladistone Souza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""19.0 -> 20.0 post-migration of base, from OCA/OpenUpgrade#6068 (9cc95d2d96e, AGPL-3),
+plus the platform of res.device.log.
+"""
 
 from openupgradelib import openupgrade
 
@@ -205,6 +209,26 @@ def ir_config_parameter_default_max_email_size(env):
         IrConfigParameter.set_float(key, 20)
 
 
+def res_device_log_platform(cr):
+    """
+    The pre-migration renames the 19.0 `browser` to `user_agent`. 19.0 also kept the
+    `platform` (OS) apart: append it, so a device log still tells "Chrome / Linux".
+    Idempotent.
+    """
+    if not openupgrade.column_exists(cr, "res_device_log", "platform"):
+        return
+    openupgrade.logged_query(
+        cr,
+        """
+        UPDATE res_device_log
+           SET user_agent = concat_ws(' / ', NULLIF(user_agent, 'unknown'), platform)
+         WHERE coalesce(platform, '') <> ''
+           AND user_agent IS DISTINCT FROM platform
+           AND coalesce(user_agent, '') NOT LIKE '%% / ' || platform
+        """,
+    )
+
+
 @openupgrade.migrate()
 def migrate(env, version):
     openupgrade.load_data(
@@ -224,3 +248,4 @@ def migrate(env, version):
     res_groups(env)
     res_users_apikeys_scope(env)
     ir_config_parameter_default_max_email_size(env)
+    res_device_log_platform(env.cr)
