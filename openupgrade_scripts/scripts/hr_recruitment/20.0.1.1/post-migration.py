@@ -248,7 +248,8 @@ def hr_recruitment_degree_graduate(env):
 @openupgrade.migrate()
 def migrate(env, version):
     # the transformation leaves out the name of degree_graduate, see
-    # hr_recruitment_degree_graduate
+    # hr_recruitment_degree_graduate, and the texts of the mail templates, which can
+    # be customized: the end-migration of mail takes care of them
     openupgrade.load_data(
         env,
         "hr_recruitment",
@@ -257,17 +258,6 @@ def migrate(env, version):
     )
     openupgrade.delete_record_translations(
         env.cr, "hr_recruitment", ["applicant_hired_template"], ["arch_db"]
-    )
-    openupgrade.delete_record_translations(
-        env.cr,
-        "hr_recruitment",
-        [
-            "email_template_data_applicant_congratulations",
-            "email_template_data_applicant_interest",
-            "email_template_data_applicant_not_interested",
-            "email_template_data_applicant_refuse",
-        ],
-        ["body_html"],
     )
     hr_recruitment_degree_graduate(env)
     hr_job_favorite_recruiter_ids(env)

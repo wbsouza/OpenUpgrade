@@ -3,4 +3,10 @@
          degree still has its v19 name and no other degree has the new one (degree
          names are unique) -->
     <xpath expr="//record[@id='degree_graduate']/field[@name='name']" position="replace" />
+    <!-- the texts of mail templates can be customized: the end-migration of mail reloads
+         the templates that are still as v19 shipped them, and keeps the others -->
+    <xpath expr="//record[@id='email_template_data_applicant_congratulations']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='email_template_data_applicant_interest']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='email_template_data_applicant_not_interested']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='email_template_data_applicant_refuse']/field[@name='body_html']" position="replace" />
 </odoo>
