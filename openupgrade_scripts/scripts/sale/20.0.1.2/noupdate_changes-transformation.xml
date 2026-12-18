@@ -1,0 +1,12 @@
+<odoo>
+    <!-- the texts of mail templates can be customized: the end-migration of mail reloads
+         the templates that are still as v19 shipped them, and keeps the others -->
+    <xpath expr="//record[@id='email_template_edi_sale']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='email_template_edi_sale']/field[@name='subject']" position="replace" />
+    <xpath expr="//record[@id='email_template_proforma']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='email_template_proforma']/field[@name='description']" position="replace" />
+    <xpath expr="//record[@id='email_template_proforma']/field[@name='name']" position="replace" />
+    <xpath expr="//record[@id='email_template_proforma']/field[@name='subject']" position="replace" />
+    <xpath expr="//record[@id='mail_template_sale_confirmation']/field[@name='body_html']" position="replace" />
+    <xpath expr="//record[@id='mail_template_sale_confirmation']/field[@name='subject']" position="replace" />
+</odoo>

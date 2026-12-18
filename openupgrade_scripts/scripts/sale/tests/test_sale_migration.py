@@ -1,4 +1,4 @@
-from odoo.tests import TransactionCase
+from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.openupgrade_framework import openupgrade_test
 
@@ -165,7 +165,19 @@ class TestSaleMigration(TransactionCase):
         )
         self.assertEqual(product.invoice_policy, "delivery")
 
+
+@tagged("-at_install", "post_install")
+@openupgrade_test
+class TestSaleMailTemplates(TransactionCase):
+    """After the end-migration of mail, which takes care of the mail templates"""
+
     def test_noupdate_mail_templates(self):
         """Test that the changed v20 mail templates are loaded"""
         template = self.env.ref("sale.email_template_edi_sale")
         self.assertIn("client_order_ref", template.subject)
+
+    def test_customized_mail_template(self):
+        """Test that a customized mail template keeps its texts"""
+        template = self.env.ref("sale.mail_template_sale_confirmation")
+        self.assertEqual(template.subject, "OU20 customized subject")
+        self.assertIn("OU20 customized body", template.body_html)

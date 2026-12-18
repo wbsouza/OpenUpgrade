@@ -96,4 +96,11 @@ if not Template.search([("name", "=", "OU20 reinvoice at cost")]):
             )
     except Exception as e:  # noqa: BLE001
         _logger.warning("no company for the invoicing policy test: %s", e)
+# a mail template somebody customized
+env.ref("sale.mail_template_sale_confirmation").write(
+    {
+        "subject": "OU20 customized subject",
+        "body_html": "<p>OU20 customized body</p>",
+    }
+)
 env.cr.commit()

@@ -61,21 +61,35 @@ def res_company_sale_automatic_invoice(env):
     IrConfigParameter.search([("key", "=", "sale.automatic_invoice")]).unlink()
 
 
+def sale_duplicate_cron(env):
+    """
+    sale.cron is noupdate data of an earlier version that runs the same code as
+    sale.send_pending_emails_cron, so pending emails are processed twice. Delete
+    it, the remaining cron is active if one of both was
+    """
+    stale = env.ref("sale.cron", raise_if_not_found=False)
+    kept = env.ref("sale.send_pending_emails_cron", raise_if_not_found=False)
+    if not stale or not kept or stale.model_id != kept.model_id:
+        return
+    if (stale.code or "").strip() != (kept.code or "").strip():
+        return
+    if stale.active and not kept.active:
+        kept.active = True
+    openupgrade.delete_records_safely_by_xml_id(
+        env, ["sale.cron", "sale.cron_ir_actions_server"]
+    )
+
+
 @openupgrade.migrate()
 def migrate(env, version):
-    openupgrade.load_data(env, "sale", "20.0.1.2/noupdate_changes.xml")
-    openupgrade.delete_record_translations(
-        env.cr,
+    # the transformation leaves out the texts of the mail templates, which can be
+    # customized: the end-migration of mail takes care of them
+    openupgrade.load_data(
+        env,
         "sale",
-        [
-            "email_template_edi_sale",
-            "email_template_proforma",
-            "mail_template_sale_confirmation",
-        ],
-        ["body_html", "subject"],
-    )
-    openupgrade.delete_record_translations(
-        env.cr, "sale", ["email_template_proforma"], ["name", "description"]
+        "20.0.1.2/noupdate_changes.xml",
+        xml_transformation_filename="20.0.1.2/noupdate_changes-transformation.xml",
     )
     res_company_sale_invoice_policy(env)
     res_company_sale_automatic_invoice(env)
+    sale_duplicate_cron(env)
