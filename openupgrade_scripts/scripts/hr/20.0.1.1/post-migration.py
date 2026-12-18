@@ -38,22 +38,6 @@ def hr_version_employee_type(env):
             AND imd.res_id = version.employee_type_id
         """,
     )
-    # types without v20 counterpart are deleted below, unless jobs use them
-    openupgrade.logged_query(
-        env.cr,
-        """
-        UPDATE hr_version version
-        SET employee_type_id = NULL
-        FROM ir_model_data imd
-        WHERE imd.model = 'hr.employee.type'
-            AND imd.module = 'hr'
-            AND imd.name IN (
-                'contract_type_permanent', 'contract_type_full_time',
-                'contract_type_part_time', 'contract_type_statutory'
-            )
-            AND imd.res_id = version.employee_type_id
-        """,
-    )
     employee_type_column = openupgrade.get_legacy_name("employee_type")
     if not openupgrade.column_exists(env.cr, "hr_version", "employee_type"):
         return
@@ -92,17 +76,22 @@ def hr_version_employee_type(env):
 
 
 def hr_employee_type_obsolete(env):
-    """The obsolete types are noupdate records, which Odoo doesn't delete. No version
-    has them anymore: delete those that no job has, as the type of a job is info."""
-    Job = env["hr.job"].with_context(active_test=False)
+    """The obsolete types are noupdate records, which Odoo doesn't delete. Delete those
+    that no version and no job has: the type somebody chose is kept."""
     unused = []
     for name in _obsolete_types:
         xmlid = f"hr.contract_type_{name}"
         employee_type = env.ref(xmlid, raise_if_not_found=False)
         if not employee_type:
             continue
-        if jobs := Job.search_count([("employee_type_id", "=", employee_type.id)]):
-            _logger.warning("Employee type %s is kept: %s jobs have it", xmlid, jobs)
+        used = {
+            model: env[model]
+            .with_context(active_test=False)
+            .search_count([("employee_type_id", "=", employee_type.id)])
+            for model in ("hr.version", "hr.job")
+        }
+        if any(used.values()):
+            _logger.info("Employee type %s is kept, it is used: %s", xmlid, used)
         else:
             unused.append(xmlid)
     openupgrade.delete_records_safely_by_xml_id(env, unused)
@@ -209,6 +198,21 @@ def hr_selection_values(env):
     )
 
 
+def hr_stale_cron(env):
+    """
+    hr.ir_cron_data_check_work_permit_validity is noupdate data of an earlier
+    version, its method is gone and it fails on every run. It was replaced by
+    ir_cron_data_employee_notify_expiring_contract_work_permit
+    """
+    xmlid = "hr.ir_cron_data_check_work_permit_validity"
+    if env.ref(xmlid, raise_if_not_found=False) and not hasattr(
+        env["hr.employee"], "_cron_check_work_permit_validity"
+    ):
+        openupgrade.delete_records_safely_by_xml_id(
+            env, [xmlid, f"{xmlid}_ir_actions_server"]
+        )
+
+
 @openupgrade.migrate()
 def migrate(env, version):
     hr_version_employee_type(env)
@@ -217,6 +221,7 @@ def migrate(env, version):
     hr_employee_departure(env)
     hr_employee_current_version_fields(env)
     hr_selection_values(env)
+    hr_stale_cron(env)
     # needed: it deactivates the rules of base on bank accounts, which hr skips as base
     # created them in this upgrade, else internal users read the ones of employees
     openupgrade.load_data(env, "hr", "20.0.1.1/noupdate_changes.xml")

@@ -34,7 +34,10 @@ class TestHrMigration(TransactionCase):
         e1, e3 = self._employee("E1").version_id, self._employee("E3").version_id
         self.assertTrue(e1.fixed_term)
         self.assertEqual(e1.employee_type_id, self.env.ref("hr.contract_type_student"))
-        self.assertEqual(e3.employee_type_id.name, "Worker")
+        # a chosen type is kept, also one v20 doesn't ship anymore
+        self.assertEqual(
+            e3.employee_type_id, self.env.ref("hr.contract_type_permanent")
+        )
         self.assertFalse(self.env.ref("hr.contract_type_statutory", False))
 
     def test_hr_employee_departure(self):
