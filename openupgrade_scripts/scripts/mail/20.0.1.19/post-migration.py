@@ -1,5 +1,7 @@
 # Copyright 2026 Hunki Enterprises BV
+# Copyright 2026 Gladistone Souza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""19.0 -> 20.0 post-migration of mail, from OCA/OpenUpgrade#6087 (d8dd8a088f1)."""
 
 from openupgradelib import openupgrade
 

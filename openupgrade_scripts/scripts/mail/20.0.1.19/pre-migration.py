@@ -1,5 +1,13 @@
 # Copyright 2026 Hunki Enterprises BV
+# Copyright 2026 Gladistone Souza
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""19.0 -> 20.0 pre-migration of mail, from OCA/OpenUpgrade#6087 (d8dd8a088f1, AGPL-3).
+
+Added here: `mail.activity.schedule.phone` is created empty, like `mail.activity.phone`.
+Both are new stored computes that read the activity's document; computed at column
+creation they fail for documents whose module is not loaded yet (KeyError: 'crm.lead').
+The end-migration computes the stored one once every model is loaded.
+"""
 
 from openupgradelib import openupgrade
 
@@ -98,3 +106,8 @@ def migrate(env, version):
     openupgrade.add_columns(env, _added_columns)
     admin_channel_member_xmlid(env)
     mail_message_message_type_tracking(env)
+    if openupgrade.table_exists(env.cr, "mail_activity_schedule"):
+        openupgrade.logged_query(
+            env.cr,
+            "ALTER TABLE mail_activity_schedule ADD COLUMN IF NOT EXISTS phone varchar",
+        )
