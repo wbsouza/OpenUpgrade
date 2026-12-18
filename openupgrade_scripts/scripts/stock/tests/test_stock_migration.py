@@ -14,3 +14,8 @@ class TestStockMigration(TransactionCase):
         self.assertEqual((move.product_uom_qty, move.product_qty), (2, 24))
         self.assertEqual(move.move_line_ids.uom_id, dozen)
         self.assertEqual(move.move_line_ids.quantity, 2)
+
+    def test_product_without_tracking(self):
+        product = self.env["product.product"].search([("name", "=", "OU20 moved")])
+        self.assertTrue(product)
+        self.assertFalse(product.tracking)

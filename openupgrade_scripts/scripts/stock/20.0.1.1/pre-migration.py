@@ -45,6 +45,8 @@ PRODUCT_LABEL_FORMATS = {
 def migrate(env, version):
     cr = env.cr
     openupgrade.rename_fields(env, _renamed_fields)
+    # required in 19.0 but not in 20.0
+    cr.execute("ALTER TABLE product_template ALTER COLUMN tracking DROP NOT NULL")
     cr.execute("UPDATE product_template SET tracking = NULL WHERE tracking = 'none'")
     _logger.info(
         "UPGRADE20 product tracking 'none' -> NULL on %s templates", cr.rowcount
