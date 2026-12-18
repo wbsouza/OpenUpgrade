@@ -27,6 +27,8 @@ def product_template_attribute_value_excluded_value_ids(env):
             product_template_attribute_exclusion v19_exclusion
         ON
             v19_exclusion_rel.product_template_attribute_exclusion_id=v19_exclusion.id
+        WHERE v19_exclusion.product_template_attribute_value_id IS NOT NULL
+        ON CONFLICT DO NOTHING
         """,
     )
 
@@ -56,7 +58,23 @@ def product_pricelist_item(env):
     )
 
 
+def product_pricelist_item_percentage_leftovers(env):
+    """
+    v19 ignored rounding, extra fee and margins on percentage rules, v20 applies
+    them on discount rules: clear the values left there by an earlier formula
+    """
+    openupgrade.logged_query(
+        env.cr,
+        f"""
+        UPDATE product_pricelist_item
+        SET price_round=0, price_surcharge=0, price_min_margin=0, price_max_margin=0
+        WHERE {openupgrade.get_legacy_name("compute_price")}='percentage'
+        """,
+    )
+
+
 @openupgrade.migrate()
 def migrate(env, version):
     product_template_attribute_value_excluded_value_ids(env)
     product_pricelist_item(env)
+    product_pricelist_item_percentage_leftovers(env)
